@@ -1,0 +1,56 @@
+`include "disciplines.vams"
+`include "constants.vams"
+
+module memristor_cf_model(p, n);
+    inout p, n;
+    electrical p, n;
+
+    // ---  ---
+    parameter real D = 20e-9;          //  (m) 
+    parameter real Ron = 25;           //  (Ohm) [cite: 362, 432]
+    parameter real Roff = 1390;        //  (Ohm) [cite: 362, 432]
+    parameter integer N = 20;          //  [cite: 357, 432]
+
+    // ---  ---
+    parameter real alpha = 1.0;        //  (01) [cite: 374]
+    parameter real beta = 1.0;         //  [cite: 376, 434]
+    parameter real kappa = 5.76;       //  ( lambda  k_hat) [cite: 371, 434]
+    parameter real gamma0 = -5.9;      //  [cite: 376, 433]
+    parameter real theta = 0.05;       //  [cite: 372, 433]
+
+    // 
+    real eta, Ci, Xi, Ri_inv, total_G;
+    integer i;
+
+    analog begin
+        // 1.  (Flux-like variable) [cite: 371, 387]
+        //  idt eta = integral(kappa * V) + gamma0
+        eta = idt(kappa * V(p, n)) + gamma0;
+
+        // 2. 
+        total_G = 0;
+
+        // 3.  [cite: 366, 382]
+        for (i = 1; i <= N; i = i + 1) begin
+            //  Ci [cite: 370]
+            // : Ci = ((2i+1)/(2N))^(1/theta) - alpha ()
+            Ci = pow((2.0 * i + 1.0) / (2.0 * N), 1.0 / theta) - alpha;
+
+            //  i  Xi [cite: 370]
+            //  Xi  0  D 
+            Xi = Ci * (alpha + beta * exp(eta)) * D;
+            if (Xi < 0) Xi = 0;
+            if (Xi > D) Xi = D;
+
+            //  (6)  (1/Mi) [cite: 382]
+            // : N*Roff - N*Ci*(alpha + beta*exp(eta))*(Roff - Ron)
+            Ri_inv = 1.0 / (N * Roff - (Xi / D) * N * (Roff - Ron));
+            
+            total_G = total_G + Ri_inv;
+        end
+
+        // 4.  [cite: 389]
+        I(p, n) <+ V(p, n) * total_G;
+
+    end
+endmodule

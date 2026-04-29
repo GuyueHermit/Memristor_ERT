@@ -1,0 +1,65 @@
+`include "disciplines.vams"
+`include "constants.vams"
+
+module memristor_cf_model(p, n);
+    inout p, n;
+    electrical p, n;
+
+    // --- Device Geometry and Resistance Parameters ---
+    parameter real D = 20e-9;
+    // Channel length (m) 
+    parameter real Ron = 25;
+    // Minimum ON resistance (Ohm)
+    parameter real Roff = 1390;
+    // Maximum OFF resistance (Ohm)
+    parameter integer N = 20;
+    // Number of conductive filaments
+
+    // --- Fitting and Dynamic Process Parameters ---
+    parameter real alpha = 1.0;
+    // Initial conductive layer existence parameter (0 or 1)
+    parameter real beta = 1.0;
+    // Switching speed modulation parameter
+    parameter real kappa = 5.76;
+    // Voltage integration coefficient (denoted as lambda or k_hat in literature)
+    parameter real gamma0 = -5.9;
+    // Initial length fine-tuning parameter
+    parameter real theta = 0.05;
+    // Statistical distribution index
+
+    // Internal variables
+    real gamma, Ci, Xi, Gi_inv, total_G;
+    integer i;
+
+    analog begin
+        // 1. Calculate time integral based on voltage (Flux-like variable)
+        // Implemented using idt operator: eta = integral(kappa * V) + gamma0
+        gamma = idt(kappa * V(p, n)) + gamma0;
+
+        // 2. Initialize total conductance
+        total_G = 0;
+
+        // 3. Iterate through each filament to calculate the sum of equivalent conductances
+        for (i = 1; i <= N; i = i + 1) begin
+            // Calculate statistical distribution coefficient Ci
+            Ci = pow((2.0 * i + 1.0) / (2.0 * N), 1.0 / 5) - theta;
+
+            // Calculate length of the low-resistance part Xi in the i-th filament
+            // Limit Xi between 0 and D
+            Xi = Ci * (alpha + beta * exp(gamma)) * D;
+
+            if (Xi < 0) Xi = 0;
+            if (Xi > D) Xi = D;
+
+            // Directly calculate the conductance of a single channel (1/Mi)
+            // Denominator part corresponds to: N*Roff - N*Ci*(alpha + beta*exp(eta))*(Roff - Ron)
+            Gi_inv = 1/(N * Roff - (Xi / D) * N * (Roff - Ron));
+
+            total_G = total_G + Gi_inv;
+        end
+
+        // 4. Output current
+        I(p, n) <+ V(p, n) * total_G;
+
+    end
+endmodule

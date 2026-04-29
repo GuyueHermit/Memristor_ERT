@@ -1,0 +1,16 @@
+#
+# Edit Lock-Stake file. CAUTION: Please do not change.
+#
+# Information about current Edit Lock Owner.
+#
+LockStakeVersion               1.1
+LoginName                      CHEN
+HostName                       chen
+ProcessIdentifier              3898
+ProcessCreationTime_UTC        1776674804
+ProcessCreationTime_Readable   Mon Apr 20 04:46:44 2026 EDT
+AppIdentifier                  OA File System Design Manager
+OSType                         unix
+ReasonForPlacingEditLock       OpenAccess edit lock
+FilePathUsedToEditLock         /home/CHEN/Desktop/test_Zhao/test_Zhao/Memristor_cf/symbol/symbol.oa.cdslck
+TimeEditLocked                 Mon Apr 20 04:57:17 2026 EDT
